@@ -48,8 +48,11 @@ let toastRoot;
 /** A short message in the corner. kind: info | good | error */
 export function toast(message, kind = 'info', ms = 5000) {
   toastRoot ??= document.getElementById('toasts');
+  // An open window (modal dialog) sits above the page, so the message goes in it instead.
+  const dlg = [...document.querySelectorAll('dialog[open]')].at(-1);
+  const root = dlg ? (dlg.querySelector(':scope > .dlg-toasts') ?? dlg.appendChild(h('div', { class: 'dlg-toasts' }))) : toastRoot;
   const el = h('div', { class: `toast ${kind}`, role: kind === 'error' ? 'alert' : 'status' }, message);
-  toastRoot.append(el);
+  root.append(el);
   setTimeout(() => el.classList.add('out'), ms);
   setTimeout(() => el.remove(), ms + 400);
   el.addEventListener('click', () => el.remove());

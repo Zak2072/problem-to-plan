@@ -1,14 +1,14 @@
 // The whole HTTP API against an in-memory database and a fake LLM.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer, type Server } from 'node:http';
+import { createServer, request, type Server } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../server/db.ts';
-import { createEngine } from '../server/engine.ts';
+import { createEngine, folderOpener } from '../server/engine.ts';
 import { createAutopilot } from '../server/autopilot.ts';
-import { createHandler } from '../server/app.ts';
+import { createHandler, refusal } from '../server/app.ts';
 import { DEFAULT_APP_SETTINGS, ProviderError, type AppSettings, type ChatRequest } from '../server/providers.ts';
 
 const calls: ChatRequest[] = [];
@@ -396,4 +396,35 @@ test('report: totals, every project, per-board insights, saved conclusions, Mark
   assert.match(md, /^# Rapport · \d{4}-\d{2}-\d{2}/);
   assert.match(md, /## Slutsatser/);
   assert.match(md, /cd ".*sjungande-bank" && claude/);
+});
+
+test('issue 51: other websites cannot use the app', async () => {
+  const boards = () => repo.listBoards().length;
+  const before = boards();
+  const raw = (method: string, headers: Record<string, string>, path = '/api/boards') => new Promise<{ status: number; body: string }>((done, failed) => {
+    const req = request(base + path, { method, headers }, (res) => {
+      let body = '';
+      res.on('data', (c) => (body += c)).on('end', () => done({ status: res.statusCode!, body }));
+    }).on('error', failed);
+    req.end(method === 'POST' ? '{"title":"planted"}' : undefined);
+  });
+  const port = new URL(base).port;
+  for (const origin of ['https://evil.example', 'null', `http://localhost:1`, `https://evil.example:${port}`]) {
+    assert.equal((await raw('POST', { Origin: origin, 'Content-Type': 'text/plain' })).status, 403, origin);
+  }
+  for (const host of [`evil.example:${port}`, 'localhost.evil.example', '127.0.0.1.evil.example']) {
+    const r = await raw('GET', { Host: host });
+    assert.notEqual(r.status, 200, host);
+    assert.equal((await raw('GET', { Host: host }, '/')).status === 200, false, `the page too: ${host}`);
+  }
+  assert.equal(boards(), before, 'nothing was planted');
+  assert.equal((await raw('GET', { Host: `localhost:${port}` })).status, 200);
+  assert.equal((await raw('GET', { Host: `[::1]:${port}` })).status, 200);
+  assert.equal((await raw('POST', { Host: `localhost:${port}`, Origin: `http://localhost:${port}` })).status, 200, 'its own page');
+  for (const host of ['', undefined, 'my-pc:8300']) assert.notEqual(refusal({ headers: { host } }, {}), null, String(host));
+  assert.equal(refusal({ headers: { host: 'my-pc:8300' } }, { ALLOWED_HOSTS: 'other, My-PC' }), null, 'a name set on purpose');
+});
+
+test('issue 52: each system has its own way to show a folder', async () => {
+  assert.deepEqual(['win32', 'darwin', 'linux'].map((p) => folderOpener(p)), ['explorer.exe', 'open', 'xdg-open']);
 });

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Problem networks</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='14' cy='32' r='9' fill='%23f5c542'/><circle cx='46' cy='16' r='8' fill='%233987e5'/><circle cx='46' cy='48' r='8' fill='%233987e5'/><path d='M22 28 L38 18 M22 36 L38 46' stroke='%23b9bfcb' stroke-width='3'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/network.css">
+  <link rel="stylesheet" href="/light.css">
+  <script src="/js/theme.js"></script>
+</head>
+<body class="nw">
+  <header id="topbar">
+    <div class="bar-left">
+      <a class="brand" href="/" title="Back to the idea boards">Problem to Plan</a>
+      <span class="muted">·</span>
+      <select id="nw-select" aria-label="Network"></select>
+      <button id="nw-new" class="btn ghost">New network</button>
+      <input id="nw-title" class="title-input" aria-label="Network title" spellcheck="false">
+      <div class="stages" role="tablist" aria-label="Stage">
+        <button id="stage-problems" class="stage-btn" role="tab">① Problems <span id="nw-problems-count" class="muted"></span></button>
+        <button id="stage-ideas" class="stage-btn" role="tab">② Ideas <span id="nw-ideas-count" class="muted"></span></button>
+        <button id="stage-develop" class="stage-btn" role="tab" title="One board per chosen idea: hone it, then plan it">③ Develop <span id="nw-dev-count" class="muted"></span></button>
+      </div>
+    </div>
+    <div class="bar-right">
+      <span id="nw-bg" class="small" aria-live="polite" hidden title="Working in the background: you can carry on"></span>
+      <span id="nw-status" class="small" aria-live="polite"></span>
+      <button id="nw-handover" class="btn primary small" title="A project summary for your second brain, and a prompt to develop the implementation plan">Take to planning</button>
+      <a id="nw-export" class="btn ghost" download>Export</a>
+      <div class="theme-pick" role="group" aria-label="Light or dark"><button type="button" data-theme-set="light" aria-pressed="false" title="Light" aria-label="Light">☀</button><button type="button" data-theme-set="dark" aria-pressed="false" title="Dark" aria-label="Dark">☾</button></div>
+      <button id="nw-delete" class="btn ghost danger-text">Delete</button>
+    </div>
+  </header>
+
+  <main class="nw-main">
+    <!-- Left: the problems and their links -->
+    <section class="nw-panel" id="nw-left" aria-label="Problems">
+      <h2>The situation</h2>
+      <textarea id="nw-context" rows="3" placeholder="Who this is for and what you want, e.g. a local arts festival that needs to grow its income without losing its heart"></textarea>
+      <button id="nw-discuss-all" class="btn small">Discuss the whole situation</button>
+      <button id="nw-find-in-context" class="btn small primary" hidden title="Pull the separate problems out of what you wrote above">Find the problems in this</button>
+
+      <h2>Problems</h2>
+      <details id="nw-paste-box">
+        <summary>Paste notes and let the AI find the problems</summary>
+        <textarea id="nw-paste" rows="7" placeholder="Paste or dictate everything you know; it pulls out the distinct problems"></textarea>
+        <button id="nw-extract" class="btn primary">Find problems</button>
+      </details>
+      <div id="nw-recheck" class="recheck" hidden></div>
+      <ol id="nw-problems" class="nw-list"></ol>
+      <form id="nw-add-problem" class="row">
+        <input id="nw-new-problem" class="grow" placeholder="Add a problem" aria-label="New problem">
+        <button class="btn">Add</button>
+      </form>
+
+      <h2>Groups <span class="small muted">overlap allowed</span></h2>
+      <p class="small muted">Problems worth thinking about together. They only label: ideas are never limited to a group.</p>
+      <div id="nw-groups"></div>
+      <div class="row">
+        <button id="nw-suggest-groups" class="btn">Suggest groups</button>
+        <button id="nw-new-group" class="btn ghost">+ New group</button>
+      </div>
+
+      <h2>Links <span class="small muted">A drives B</span></h2>
+      <button id="nw-map" class="btn primary">Map links with AI</button>
+      <p class="small muted">The AI proposes links and you review them before anything changes. Map again after a discussion: what you've told it counts.</p>
+      <ul id="nw-links" class="nw-list"></ul>
+      <form id="nw-add-link" class="row">
+        <select id="nw-link-from" aria-label="Problem that drives"></select>
+        <span>→</span>
+        <select id="nw-link-to" aria-label="Problem it drives"></select>
+        <button class="btn">Link</button>
+      </form>
+    </section>
+
+    <!-- Left in ② Ideas: the ideas, in place of the situation -->
+    <section class="nw-panel" id="nw-ideas-col" aria-label="Ideas">
+      <div id="pane-ideas">
+        <div class="isearch" role="search">
+          <input id="nw-idea-search" type="search" placeholder="Search all ideas, including set aside" aria-label="Search ideas">
+        </div>
+        <div id="nw-ideas"></div>
+      </div>
+    </section>
+
+    <!-- The map -->
+    <section class="nw-map-wrap" aria-label="Network map">
+      <div class="nw-legend small">
+        <span title="Nothing else on the map drives it, and it drives other problems"><i class="sw root"></i>Root cause</span>
+        <span title="Other problems drive it, but it reaches two or more"><i class="sw key"></i>Key link</span>
+        <span><i class="sw loop"></i>Vicious circle</span>
+        <span><i class="ln cause"></i>Drives the selected problem</span>
+        <span><i class="ln effect"></i>Driven by it</span>
+        <span><i class="sw eased"></i>Eased by the selected solution</span>
+        <span class="grow"></span>
+        <button id="nw-fit" class="btn small" title="Fit the whole map in view">Fit</button>
+        <button id="nw-tidy" class="btn small" title="Lay the problems out again, causes on the left">Tidy</button>
+      </div>
+      <div id="nw-canvas">
+        <svg id="nw-map-svg" role="img" aria-label="Map of the problems and how they drive each other"></svg>
+        <p id="nw-map-empty" class="muted nw-empty">Add problems, then map the links, to see the network here.</p>
+      </div>
+      <p id="nw-hint" class="small muted nw-hint"></p>
+    </section>
+
+    <!-- A window over the map: Discuss | Research | Brief in ① Problems, one idea in ② Ideas -->
+    <section class="nw-panel nw-win" id="nw-right" aria-labelledby="nw-win-title">
+      <div class="win-bar" id="nw-win-bar" title="Drag to move. Double-click to maximise.">
+        <span id="nw-win-title" class="win-title"></span>
+        <span class="win-btns">
+          <button type="button" id="win-min" title="Fold up to the title bar">–</button>
+          <button type="button" id="win-dock" title="Dock beside the left column">⇤</button>
+          <button type="button" id="win-max" title="Maximise">□</button>
+          <button type="button" id="win-close" title="Close this idea" hidden>×</button>
+        </span>
+      </div>
+      <div id="pane-idea" hidden></div>
+      <div class="tabs" role="tablist">
+        <button id="tab-discuss" class="tab" role="tab">Discuss</button>
+        <button id="tab-questions" class="tab" role="tab">Research <span id="nw-q-count" class="muted"></span><span id="nw-q-ready" class="q-ready" hidden></span></button>
+        <button id="tab-brief" class="tab" role="tab" title="The transition: frame a ready problem (or group) as a challenge for ideas">Brief <span id="nw-brief-count" class="muted"></span></button>
+        <button id="tab-solutions" class="tab" role="tab" hidden>Solutions <span id="nw-sol-count" class="muted"></span></button>
+      </div>
+
+      <div id="pane-questions" role="tabpanel">
+        <div id="nw-q-filter"></div>
+        <div id="nw-facts-bar" class="row space">
+          <span id="nw-facts-count" class="small muted"></span>
+          <button id="nw-tidy-facts" class="btn small" type="button" title="Find facts saved more than once and merge them, keeping every source">Tidy facts</button>
+        </div>
+        <h2>Questions</h2>
+        <p class="small muted">Questions that need research or your data. Copy a prompt into Gemini (chat, or Gemini in Sheets), work it through there with your <b>problem-research</b> skill, then paste the RESULTS back here.</p>
+        <form id="nw-add-question">
+          <textarea id="nw-new-question" rows="2" placeholder="Add a question to research"></textarea>
+          <div class="row">
+            <select id="nw-q-problem" aria-label="Which problem it is about"></select>
+            <select id="nw-q-kind" aria-label="Kind of question">
+              <option value="research">Research</option>
+              <option value="data">Data (Sheets)</option>
+            </select>
+            <button class="btn">Add</button>
+          </div>
+        </form>
+        <div id="nw-research-bar" class="row" hidden></div>
+        <div id="nw-questions"></div>
+
+        <h2>Background documents</h2>
+        <p class="small muted">Specifications, objectives, minutes, reports, emails. Their facts are kept, tagged to the problems they bear on, with the document as the source.</p>
+        <button id="nw-doc-open" class="btn primary" type="button">+ Add a document</button>
+        <div id="nw-documents"></div>
+      </div>
+
+      <div id="pane-discuss" role="tabpanel">
+        <div id="nw-discuss-head"></div>
+        <div id="nw-thread" aria-live="polite"></div>
+        <form id="nw-say">
+          <div id="nw-voice-status" class="voice-status" hidden aria-live="polite"></div>
+          <textarea id="nw-say-text" rows="3" placeholder="Answer its questions, correct it, or tell it what you know…"></textarea>
+          <div class="row space">
+            <span class="row" style="margin:0">
+              <button type="button" id="nw-talk" class="btn" title="Hands-free: it reads its questions aloud, listens to your answer, and carries on">🎙 Talk it through</button>
+              <button type="button" id="nw-voice-settings-btn" class="btn small ghost" title="Voice settings" aria-expanded="false">⚙</button>
+            </span>
+            <span class="row" style="margin:0">
+              <span class="small muted hide-narrow">Enter to send</span>
+              <button class="btn primary">Send</button>
+            </span>
+          </div>
+          <div id="nw-voice-settings" class="voice-settings" hidden>
+            <label>Voice <select id="nw-voice"></select></label>
+            <label>Speed <input id="nw-rate" type="range" min="0.8" max="1.4" step="0.05"> <span id="nw-rate-val"></span></label>
+            <label>Pause before it answers <input id="nw-pause" type="range" min="1.2" max="4" step="0.2"> <span id="nw-pause-val"></span></label>
+            <div class="row"><button type="button" id="nw-voice-test" class="btn small">Test voice</button>
+              <span class="small muted">“Natural” voices sound best. In Edge there are more of them.</span></div>
+          </div>
+        </form>
+      </div>
+
+      <div id="pane-brief" role="tabpanel"><div id="nw-brief"></div></div>
+
+      <div id="pane-solutions" role="tabpanel">
+        <div class="row">
+          <button id="nw-ideate" class="btn primary">Ideas for root causes</button>
+          <button id="nw-evolve" class="btn">Evolve ×5</button>
+        </div>
+        <div class="row">
+          <button id="nw-cross" class="btn" disabled>Cross 2 ticked</button>
+          <button id="nw-send" class="btn" disabled>Send ticked to idea board</button>
+        </div>
+        <p class="small muted">Leverage = share of the network a solution reaches × the jury's quality score. Send the best ones to an idea board to branch, cross and evolve them there.</p>
+        <div id="nw-filter" class="small"></div>
+        <div id="nw-solutions"></div>
+        <form id="nw-add-solution">
+          <input id="nw-new-solution" placeholder="Add your own solution to be judged" aria-label="Your own solution">
+        </form>
+      </div>
+      <div class="win-edge" title="Drag to resize"></div>
+      <div class="win-grip" title="Drag to resize"></div>
+    </section>
+  </main>
+  <!-- ③ Develop: one board per chosen idea, in place of the map -->
+  <main class="nw-dev" id="nw-develop" aria-label="Develop">
+    <section class="nw-panel" id="dev-list"></section>
+    <section class="dev-main" id="dev-main"></section>
+  </main>
+  <dialog id="dev-dlg" class="nw-dlg dev-dlg"></dialog>
+  <dialog id="nw-review-dlg" class="nw-dlg review-dlg">
+    <h2>Review the proposed links</h2>
+    <p class="small muted">Nothing changes until you apply. Each link had to pass two tests: <b>how</b> A causes or worsens B today, and <b>what if</b> A alone were fixed.</p>
+    <div id="nw-review"></div>
+    <div class="row space">
+      <span id="nw-review-count" class="small muted"></span>
+      <span class="row" style="margin:0">
+        <button id="nw-review-cancel" class="btn">Cancel</button>
+        <button id="nw-review-apply" class="btn primary">Apply</button>
+      </span>
+    </div>
+  </dialog>
+  <dialog id="nw-tidy-dlg" class="nw-dlg review-dlg">
+    <h2>Tidy facts</h2>
+    <p class="small muted">Facts saved more than once. Each set becomes one fact with all its sources (if you said it yourself, it stays your fact). Only plain repeats are ticked; check the others, and edit the wording if you like. Nothing changes until you apply.</p>
+    <div id="nw-tidy-list"></div>
+    <div class="row space">
+      <span id="nw-tidy-count" class="small muted"></span>
+      <span class="row" style="margin:0">
+        <button id="nw-tidy-cancel" class="btn" type="button">Cancel</button>
+        <button id="nw-tidy-apply" class="btn primary" type="button">Merge</button>
+      </span>
+    </div>
+  </dialog>
+  <dialog id="nw-handover-dlg" class="nw-dlg">
+    <h2>Take to planning</h2>
+    <p class="small muted">Takes everything here (problems, facts, briefs, chosen ideas and plans) out of Problem to Plan: a summary for your second brain, and a prompt that turns it into an implementation plan in Claude or Gemini.</p>
+    <ol class="steps">
+      <li><b>File the summary in your second brain.</b> Download it, or copy it and ask Claude to “file this”.
+        <div class="row">
+          <a id="nw-summary-dl" class="btn primary" download>Download summary</a>
+          <button id="nw-summary-copy" class="btn">Copy summary</button>
+        </div>
+        <details><summary>Preview</summary><pre id="nw-summary-text"></pre></details>
+      </li>
+      <li><b>Paste this prompt into Claude or Gemini</b> to develop the implementation plan from it.
+        <textarea id="nw-plan-prompt" rows="9" readonly></textarea>
+        <div class="row"><button id="nw-plan-copy" class="btn primary">Copy planning prompt</button></div>
+      </li>
+    </ol>
+    <div class="row space"><span class="small muted" id="nw-handover-title"></span><button id="nw-handover-close" class="btn">Close</button></div>
+  </dialog>
+  <div id="toasts" aria-live="polite"></div>
+  <script type="module" src="/js/network-app.js"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 // The app: boards, the canvas, panels, dialogs, live updates.
 
+import { isFullPath } from './paths.js';
 import { api, follow } from './api.js';
 import { $, h, clear, toast, debounce } from './dom.js';
 import { t, getLang, setLang, applyI18n, errorText } from './i18n.js';
@@ -9,6 +10,7 @@ import { medal, scoreSum, fitness, CRITERIA } from './score.js';
 import { evolutionStats } from './evolve.js';
 import { openDashboard } from './dashboard.js';
 import { openReport } from './report.js';
+import { initVoiceUI } from './voice-ui.js';
 
 const MEDAL_ICON = ['–', '🥉', '🥈', '🥇'];
 const S = {
@@ -371,7 +373,7 @@ function scoreBlock(idea) {
           ),
         )
       : null,
-    idea.reason ? h('p', { class: 'reason' }, idea.reason) : null,
+    idea.reason ? h('p', { class: 'reason', 'data-speak': '' }, idea.reason) : null,
   );
 }
 
@@ -397,7 +399,7 @@ function renderIdea(idea) {
       ? h('button', { class: 'linkish', onclick: () => openBoard(idea.originBoardId) }, `↗ ${t('fromBoard', { b: idea.originBoardTitle ?? '?' })}`)
       : null,
     h('h2', {}, idea.title),
-    idea.pitch ? h('p', { class: 'pitch' }, idea.pitch) : null,
+    idea.pitch ? h('p', { class: 'pitch', 'data-speak': `${idea.title}. ${idea.pitch}` }, idea.pitch) : null,
     idea.sourceUrl ? h('a', { class: 'source', href: idea.sourceUrl, target: '_blank', rel: 'noopener noreferrer' }, `${t('source')} ↗`) : null,
     scoreBlock(idea),
     idea.keywords?.length
@@ -712,10 +714,10 @@ async function boardSettingsDialog() {
 
 const PROVIDER_LABELS = {
   openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI',
-  azure: 'Azure OpenAI / Microsoft Foundry (Copilot models)', ollama: 'Ollama', mlx: 'MLX (mlx_lm.server)', lmstudio: 'LM Studio', custom: 'OpenAI-compatible',
+  azure: 'Azure OpenAI / Microsoft Foundry (Copilot models)', ollama: 'Ollama', mlx: 'MLX (mlx_lm.server)', lmstudio: 'LM Studio', gemini: 'Google Gemini (Research now)', custom: 'OpenAI-compatible',
 };
 const HAS_URL = ['ollama', 'mlx', 'lmstudio', 'azure', 'custom'];
-const HAS_KEY = ['openrouter', 'anthropic', 'openai', 'azure', 'custom'];
+const HAS_KEY = ['openrouter', 'anthropic', 'openai', 'azure', 'gemini', 'custom'];
 const modelCatalog = new Map();
 
 function refreshModelList() {
@@ -761,6 +763,10 @@ function appSettingsDialog() {
   const spend = S.providers ? t('spend', { today: S.providers.spentToday.toFixed(3), total: S.providers.spentTotal.usd.toFixed(3) }) : '';
 
   async function saveFromForm(close = true) {
+    if (root.value.trim() && !isFullPath(root.value.trim())) {
+      root.focus();
+      throw Object.assign(new Error('Not a full folder address'), { code: 'bad_folder' });
+    }
     for (const p of PROVIDER_IDS) {
       if (keys[p]) { if (keys[p].value.trim()) s.keys[p] = keys[p].value.trim(); else delete s.keys[p]; }
       if (urls[p]) s.baseUrls[p] = urls[p].value.trim();
@@ -933,6 +939,7 @@ function wire() {
 
 async function main() {
   wire();
+  initVoiceUI();
   applyI18n();
   try {
     S.providers = await pushSettings(S.settings);
@@ -941,7 +948,8 @@ async function main() {
     fail(e);
   }
   await loadBoards();
-  const last = Number(localStorage.getItem('ideagen.board'));
+  // ?board=ID (from Problem networks) wins over the last board opened.
+  const last = Number(new URLSearchParams(location.search).get('board')) || Number(localStorage.getItem('ideagen.board'));
   const pick = S.boards.find((b) => b.id === last) ?? S.boards[0];
   if (pick) await openBoard(pick.id);
   else await newBoardDialog(true);

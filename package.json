@@ -1,18 +1,19 @@
 {
-  "name": "idea-generator-2",
+  "name": "problem-to-plan",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Idégeneratorn: frö, förgrena, korsa, bedöm, och låt evolutionen avla fram de bästa idéerna.",
+  "description": "Research a problem properly, map how it connects to others, find ideas that fix it and turn the best one into a plan you can deliver.",
   "engines": {
-    "node": ">=25"
+    "node": ">=24.15"
   },
   "scripts": {
     "start": "node server/index.ts",
     "dev": "node --watch-path=server --watch-path=public/js/score.js --watch-path=public/js/evolve.js server/index.ts",
     "test": "node --test \"test/**/*.test.ts\"",
-    "calibrate": "node tools/calibrate-judge.ts"
+    "calibrate": "node tools/calibrate-judge.ts",
+    "calibrate:boards": "node tools/calibrate-compare.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0"

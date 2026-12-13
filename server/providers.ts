@@ -7,8 +7,9 @@
 // Environment variables are a fallback for keys.
 
 import Anthropic from '@anthropic-ai/sdk';
+import { isFullPath } from '../public/js/paths.js';
 
-export type ProviderId = 'openrouter' | 'anthropic' | 'openai' | 'azure' | 'ollama' | 'mlx' | 'lmstudio' | 'custom';
+export type ProviderId = 'openrouter' | 'anthropic' | 'openai' | 'azure' | 'ollama' | 'mlx' | 'lmstudio' | 'gemini' | 'custom';
 export type Role = 'distill' | 'expand' | 'combine' | 'judge' | 'summary' | 'research' | 'x' | 'brief';
 export const ROLES: Role[] = ['distill', 'expand', 'combine', 'judge', 'summary', 'research', 'x', 'brief'];
 
@@ -60,6 +61,10 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
   ollama: { label: 'Ollama (local)', type: 'ollama', needsKey: false, local: true },
   mlx: { label: 'MLX · mlx_lm.server (local)', type: 'openai', needsKey: false, local: true },
   lmstudio: { label: 'LM Studio (local)', type: 'openai', needsKey: false, local: true },
+  gemini: {
+    label: 'Google Gemini', type: 'openai', base: 'https://generativelanguage.googleapis.com/v1beta/openai', env: 'GEMINI_API_KEY', needsKey: true,
+    note: 'A free key from aistudio.google.com/apikey. Problem networks use it for “Research now”: Gemini with Google Search, on Google’s servers.',
+  },
   custom: { label: 'Other OpenAI-compatible', type: 'openai', env: 'CUSTOM_API_KEY', needsKey: false },
 };
 
@@ -79,7 +84,7 @@ export function mergeAppSettings(raw: any): AppSettings {
     if (typeof raw?.baseUrls?.[p] === 'string') out.baseUrls[p] = s(raw.baseUrls[p]).replace(/\/+$/, '');
   }
   for (const r of ROLES) if (s(raw?.models?.[r], 200)) out.models[r] = s(raw.models[r], 200);
-  if (/^(~\/|\/)/.test(s(raw?.projectsRoot))) out.projectsRoot = s(raw.projectsRoot);
+  if (isFullPath(s(raw?.projectsRoot))) out.projectsRoot = s(raw.projectsRoot);
   const max = Number(raw?.maxUsdPerDay);
   if (Number.isFinite(max) && max >= 0) out.maxUsdPerDay = Math.min(1000, max);
   return out;
@@ -160,7 +165,7 @@ async function openaiChat(settings: AppSettings, p: ProviderId, model: string, r
     if (p === 'azure') headers['api-key'] = key;
     else headers.Authorization = `Bearer ${key}`;
   }
-  if (p === 'openrouter') Object.assign(headers, { 'HTTP-Referer': 'http://localhost:8300', 'X-Title': 'Idea Generator 2' });
+  if (p === 'openrouter') Object.assign(headers, { 'HTTP-Referer': 'http://localhost:8300', 'X-Title': 'Problem to Plan' });
 
   let jsonMode: 'schema' | 'prompt' = p === 'mlx' ? 'prompt' : 'schema';
   const body: any = { model, temperature: r.temperature, max_tokens: r.maxTokens ?? 1200 };
@@ -221,6 +226,21 @@ async function openaiChat(settings: AppSettings, p: ProviderId, model: string, r
   throw new ProviderError('provider_error', lastError || `${PROVIDERS[p].label} failed`);
 }
 
+/**
+ * Ollama's context window. Its default (4096 tokens) silently drops the start of
+ * a longer prompt: measured, a 6,200-token project summary arrived as 31 tokens.
+ * 16k fits an 8 GB card with a 12B model (about 45 s for 6k tokens); 32k only when
+ * the prompt needs it, since a size change reloads the model. OLLAMA_NUM_CTX overrides.
+ */
+export function ollamaContext(r: { system: string; user: string; maxTokens?: number }) {
+  const fixed = Number(process.env.OLLAMA_NUM_CTX);
+  if (fixed > 0) return fixed;
+  // Issue 23: Gemma 4 measured ~2.6 characters a token on NEETs prompts (2026-12-08), not 3.2; 2.5 leaves room.
+  const need = Math.ceil((r.system.length + r.user.length) / 2.5) + (r.maxTokens ?? 1200) + 300;
+  if (need > 32768) console.warn(`[ollama] prompt needs ~${need} tokens; it will be cut to 32768`);
+  return need > 16384 ? 32768 : 16384;
+}
+
 async function ollamaChat(settings: AppSettings, model: string, r: ChatRequest): Promise<ChatResult> {
   if (r.plugins) throw new ProviderError('no_search', 'Ollama cannot search the web; use an OpenRouter model for the X scout');
   const base = baseFor(settings, 'ollama');
@@ -228,7 +248,7 @@ async function ollamaChat(settings: AppSettings, model: string, r: ChatRequest):
   // and format takes the JSON Schema directly. (Measured: qwen3:8b ~14 s, valid JSON.)
   const body: any = {
     model, stream: false, think: false, format: r.schema,
-    options: { temperature: r.temperature, num_predict: r.maxTokens ?? 1200 },
+    options: { temperature: r.temperature, num_predict: r.maxTokens ?? 1200, num_ctx: ollamaContext(r) },
     messages: [{ role: 'system', content: r.system }, { role: 'user', content: r.user }],
   };
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -240,6 +260,9 @@ async function ollamaChat(settings: AppSettings, model: string, r: ChatRequest):
     }
     const text = await res.text();
     if (res.status === 400 && 'think' in body && /think/i.test(text)) { delete body.think; continue; }
+    if (res.status === 400 && /context length/i.test(text)) {
+      throw new ProviderError('too_long', 'This is too much text for the local model to read at once. If you pasted something long, paste a shorter piece or split it into parts.');
+    }
     if (!res.ok) throw new ProviderError('provider_error', `Ollama ${res.status}: ${text.slice(0, 300)}`);
     try {
       return { value: extractJson(JSON.parse(text).message?.content ?? ''), costUsd: 0 };

@@ -3,7 +3,7 @@
 
 const DICT = {
   sv: {
-    appName: 'Idégeneratorn',
+    appName: 'Problem to Plan',
     seedPlaceholder: 'Skriv en idé eller klistra in en länk … (Enter)',
     readingPage: 'Läser sidan …',
     thinking: 'Tänker …',
@@ -27,6 +27,8 @@ const DICT = {
     export: 'Exportera',
     boardSettings: 'Tavlans inställningar',
     appSettings: 'Inställningar',
+    themeLight: 'Ljust läge',
+    themeDark: 'Mörkt läge',
     fit: 'Visa allt',
     // kinds
     kind_seed: 'Frö', kind_expand: 'Förgrening', kind_combine: 'Korsning', kind_guest: 'Gäst',
@@ -44,7 +46,7 @@ const DICT = {
     spinoff: 'Ny tavla av idén', spinoffHint: 'Förfina idén i en egen tavla med den som mål',
     project: 'Claude Code-projekt', projectHint: 'Skapa en projektmapp med CLAUDE.md som Claude Code kan börja från',
     projectMaking: 'Skriver brief …',
-    revealProject: 'Visa i Finder', copyStart: 'Kopiera startkommando', copied: 'Kopierat',
+    revealProject: 'Visa mappen', copyStart: 'Kopiera startkommando', copied: 'Kopierat',
     source: 'Källa', spinoffs: 'Egna tavlor', keywords: 'Nyckelord',
     deleteIdea: 'Radera idén', confirmDelete: 'Radera "{t}"?',
     // overview
@@ -81,7 +83,7 @@ const DICT = {
     // app settings
     providers: 'Leverantörer', apiKey: 'API-nyckel', baseUrl: 'Adress', test: 'Testa', testOk: '{n} modeller', keyFrom_browser: 'nyckel här',
     keyFrom_env: 'nyckel från miljön', keyMissing: 'ingen nyckel', local: 'lokal',
-    projectsRoot: 'Mapp för Claude Code-projekt', globalBudget: 'Global gräns, USD per dag', spend: 'Förbrukat: ${today} i dag · ${total} totalt',
+    projectsRoot: 'Mapp för Claude Code-projekt', err_bad_folder: 'Ange hela mappadressen för Claude Code-projekt, till exempel C:\\Projekt eller ~/Projekt.', globalBudget: 'Global gräns, USD per dag', spend: 'Förbrukat: ${today} i dag · ${total} totalt',
     settingsNote: 'Allt här sparas i webbläsaren (localStorage). Servern får inställningarna i minnet och skriver aldrig nycklar till disk.',
     settingsSaved: 'Inställningarna sparades',
     needKey: 'Lägg in en API-nyckel för {p} under Inställningar.',
@@ -109,7 +111,7 @@ const DICT = {
     firstRun: 'Välkommen! Börja med en tavla och ett mål.',
   },
   en: {
-    appName: 'Idea Generator',
+    appName: 'Problem to Plan',
     seedPlaceholder: 'Write an idea or paste a link … (Enter)',
     readingPage: 'Reading the page …',
     thinking: 'Thinking …',
@@ -133,6 +135,8 @@ const DICT = {
     export: 'Export',
     boardSettings: 'Board settings',
     appSettings: 'Settings',
+    themeLight: 'Light',
+    themeDark: 'Dark',
     fit: 'Show all',
     kind_seed: 'Seed', kind_expand: 'Branch', kind_combine: 'Cross', kind_guest: 'Guest',
     generation: 'generation {n}',
@@ -148,7 +152,7 @@ const DICT = {
     spinoff: 'New board from idea', spinoffHint: 'Refine the idea on a board of its own, with the idea as the goal',
     project: 'Claude Code project', projectHint: 'Create a project folder with a CLAUDE.md that Claude Code can start from',
     projectMaking: 'Writing the brief …',
-    revealProject: 'Show in Finder', copyStart: 'Copy start command', copied: 'Copied',
+    revealProject: 'Show folder', copyStart: 'Copy start command', copied: 'Copied',
     source: 'Source', spinoffs: 'Own boards', keywords: 'Keywords',
     deleteIdea: 'Delete idea', confirmDelete: 'Delete "{t}"?',
     overview: 'Overview', topIdeas: 'Top ideas', noIdeasYet: 'The board is empty. Write a seed below, or pull leads from the left panel.',
@@ -180,7 +184,7 @@ const DICT = {
     deleteBoard: 'Delete board', confirmDeleteBoard: 'Delete the board "{t}" with all its ideas?',
     providers: 'Providers', apiKey: 'API key', baseUrl: 'Address', test: 'Test', testOk: '{n} models', keyFrom_browser: 'key here',
     keyFrom_env: 'key from environment', keyMissing: 'no key', local: 'local',
-    projectsRoot: 'Folder for Claude Code projects', globalBudget: 'Global limit, USD per day', spend: 'Spent: ${today} today · ${total} in total',
+    projectsRoot: 'Folder for Claude Code projects', err_bad_folder: 'Give the full address of the Claude Code projects folder, for example C:\\Projects or ~/Projects.', globalBudget: 'Global limit, USD per day', spend: 'Spent: ${today} today · ${total} in total',
     settingsNote: 'Everything here is stored in the browser (localStorage). The server keeps settings in memory and never writes keys to disk.',
     settingsSaved: 'Settings saved',
     needKey: 'Add an API key for {p} under Settings.',
@@ -211,7 +215,7 @@ export const getLang = () => lang;
 export function setLang(l) {
   lang = l === 'en' ? 'en' : 'sv';
   localStorage.setItem('ideagen.lang', lang);
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang === 'en' ? 'en-GB' : 'sv'; // British spelling for the spell checker
 }
 
 export function t(key, vars = {}) {
@@ -222,7 +226,7 @@ export function t(key, vars = {}) {
 
 /** Fill [data-i18n] text, [data-i18n-ph] placeholders and [data-i18n-title] tooltips. */
 export function applyI18n(root = document) {
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang === 'en' ? 'en-GB' : 'sv'; // British spelling for the spell checker
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of root.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
   for (const el of root.querySelectorAll('[data-i18n-title]')) {

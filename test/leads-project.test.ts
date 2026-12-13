@@ -37,6 +37,8 @@ test('slugs are ASCII; ~ expands to home', () => {
   assert.equal(slugify('!!!'), 'idea');
   assert.equal(expandHome('~/x'), join(homedir(), 'x'));
   assert.equal(expandHome('/abs'), '/abs');
+  assert.equal(expandHome('~\\x'), join(homedir(), '\\x'));
+  assert.equal(expandHome('C:\\Projects'), 'C:\\Projects');
 });
 
 const brief: Brief = {
@@ -65,6 +67,7 @@ test('project folders never overwrite: a taken name gets -2', async () => {
   const b = await writeProject({ root, brief, idea, goal: '', lineage: [], lang: 'en', gitInit: false });
   assert.deepEqual([a, b].map((p) => p.slice(root.length + 1)), ['bank', 'bank-2']);
   assert.deepEqual(readdirSync(a).sort(), ['.gitignore', 'CLAUDE.md', 'README.md', 'idea.json', 'vault']);
-  assert.match(readFileSync(join(a, 'README.md'), 'utf8'), new RegExp(`cd "${a}"\\nclaude`));
+  // Issue 8: a Windows path is full of backslashes, so it must be escaped before it goes into a RegExp.
+  assert.ok(readFileSync(join(a, 'README.md'), 'utf8').includes(`cd "${a}"\nclaude`));
   await assert.rejects(writeProject({ root: 'relative', brief, idea, goal: '', lineage: [], lang: 'en', gitInit: false }), /absolute/);
 });

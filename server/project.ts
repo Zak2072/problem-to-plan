@@ -76,7 +76,7 @@ export function slugify(s: string) {
 
 export function expandHome(p: string) {
   const t = p.trim();
-  return t === '~' || t.startsWith('~/') ? join(homedir(), t.slice(1)) : t;
+  return t === '~' || /^~[\\/]/.test(t) ? join(homedir(), t.slice(1)) : t;
 }
 
 export async function writeBrief(a: {
@@ -123,7 +123,7 @@ export async function writeBrief(a: {
 
 const L = {
   sv: {
-    born: 'Projektet föddes på en idétavla i Idégeneratorn', brief: 'Den här filen är briefen: läs den innan du börjar och håll den aktuell när beslut fattas.',
+    born: 'Projektet föddes på en idétavla i Problem to Plan', brief: 'Den här filen är briefen: läs den innan du börjar och håll den aktuell när beslut fattas.',
     idea: 'Idén', goal: 'Tavlans mål', verdict: 'Juryns bedömning', o: 'Originalitet', f: 'Genomförbarhet', i: 'Effekt', handset: 'Medalj satt för hand',
     problem: 'Problem', audience: 'Vem det är för', mvp: 'MVP: minsta bygget som prövar kärnan', out: 'Utanför första versionen', stack: 'Föreslagen stack',
     steps: 'Första stegen', questions: 'Öppna frågor', risks: 'Risker', origin: 'Var idén kom ifrån', source: 'källa',
@@ -139,7 +139,7 @@ const L = {
     vaultIntro: 'Arbetsanteckningar för projektet. Mappen är gitignorerad.',
   },
   en: {
-    born: 'This project was born on an idea board in Idea Generator', brief: 'This file is the brief: read it before you start, and keep it up to date as decisions are made.',
+    born: 'This project was born on an idea board in Problem to Plan', brief: 'This file is the brief: read it before you start, and keep it up to date as decisions are made.',
     idea: 'The idea', goal: 'Board goal', verdict: 'Jury verdict', o: 'Originality', f: 'Feasibility', i: 'Impact', handset: 'Medal set by hand',
     problem: 'Problem', audience: 'Who it is for', mvp: 'MVP: the smallest build that tests the core', out: 'Out of scope for now', stack: 'Suggested stack',
     steps: 'First steps', questions: 'Open questions', risks: 'Risks', origin: 'Where the idea came from', source: 'source',

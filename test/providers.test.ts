@@ -53,6 +53,8 @@ test('settings from the browser are merged onto defaults, junk dropped', () => {
   assert.equal(s.models.judge, 'ollama:qwen3:8b');
   assert.equal(s.models.expand, DEFAULT_APP_SETTINGS.models.expand);
   assert.equal(s.projectsRoot, DEFAULT_APP_SETTINGS.projectsRoot, 'a relative path is refused');
+  for (const p of ['C:\\Users\\me\\Projects', 'd:/work', '\\\\server\\share', '~/x', '~\\x', '/x']) assert.equal(mergeAppSettings({ projectsRoot: p }).projectsRoot, p, `issue 53: ${p}`);
+  for (const p of ['C:relative', 'x\\y', '..\\x', '~someone/x']) assert.equal(mergeAppSettings({ projectsRoot: p }).projectsRoot, DEFAULT_APP_SETTINGS.projectsRoot, `issue 53: ${p}`);
   assert.equal(s.maxUsdPerDay, DEFAULT_APP_SETTINGS.maxUsdPerDay);
 });
 

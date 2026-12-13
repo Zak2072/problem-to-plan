@@ -1,0 +1,77 @@
+/* Light mode (issue 45): white canvas, black buttons and sticky-note colours, after the Miro guide in
+   awesome-design-md. style.css and network.css hold the dark look; everything light is here.
+   Text colours are at least 4.5:1 on the surfaces they sit on. */
+:root[data-theme=light] {
+  color-scheme: light;
+  --bg: #fff; --surface: #fff; --surface-2: #f4f5f8; --line: #dcdfe6; --panel: #fff;
+  --text: #1c1c1e; --text-2: #454957; --muted: #606474;
+  --accent: #3350e0; --accent-track: #e8ecff; --btn: #1c1c1e; --select: #fff6cf;
+  --gold: #846300; --danger: #c2343b; --good: #0b7a50; --warn: #b4470a;
+  --root: #f2b800; --root-ink: #6b5200; --key: #12a89e; --key-ink: #0c6660;
+  --loop: #a743c9; --eased: #0b8a5a; --reached: #cdeedd; --cause: #d9621a; --effect: #3350e0; --edge: #8b90a0;
+  --radius: 14px;
+}
+[data-theme=light] .btn { border-radius: 999px; background: #fff; }
+[data-theme=light] .btn:hover { background: var(--surface-2); border-color: #b4b9c6; }
+[data-theme=light] .btn.ghost { background: transparent; }
+[data-theme=light] .btn.ghost:hover { background: var(--surface-2); }
+[data-theme=light] .btn.primary { background: var(--btn); border-color: var(--btn); color: #fff; }
+[data-theme=light] .btn.primary:hover { background: #3a3a42; }
+[data-theme=light] .btn.danger { border-color: #efc4c6; background: transparent; }
+[data-theme=light] .btn.cc { border-color: #e3c96a; background: #fff8e0; color: #574300; }
+[data-theme=light] .btn.cc:hover { background: #fff1b3; }
+[data-theme=light] .btn.pick.on { background: var(--btn); border-color: var(--btn); color: #fff; }
+[data-theme=light] .brand { background: #ffd02f; color: #1c1c1e; padding: 4px 10px; border-radius: 8px; }
+[data-theme=light] #topbar { background: #fff; }
+[data-theme=light] .menu { box-shadow: 0 12px 32px rgba(30,35,50,.16); }
+[data-theme=light] :is(.menu-item.current, .seg.on, .tab.on) { background: var(--select); border-color: var(--root); }
+[data-theme=light] .dot { background: #c3c8d3; }
+[data-theme=light] .dot.auto { background: var(--good); }
+[data-theme=light] .mode.on { background: #dff3e8; color: #075a3a; }
+[data-theme=light] #zoom { background: rgba(255,255,255,.94); }
+[data-theme=light] #seed-input { border-color: #c9cdd8; background: #fff; box-shadow: 0 8px 26px rgba(30,35,50,.13); }
+[data-theme=light] #seed-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(51,80,224,.18), 0 8px 26px rgba(30,35,50,.13); }
+[data-theme=light] .lead .hook { color: #2d3f9c; }
+[data-theme=light] :is(dialog, .nw-dlg)::backdrop { background: rgba(40,44,58,.4); }
+[data-theme=light] .badge.ok { border-color: #9ad3b8; color: #075a3a; }
+[data-theme=light] .badge.warn { border-color: #e3c96a; }
+[data-theme=light] .cmd { background: var(--surface-2); }
+[data-theme=light] .trend-table td { border-bottom-color: #eceef3; }
+[data-theme=light] :is(.trend-table tbody tr:hover, .trend-table tr.on) { background: var(--surface-2); }
+[data-theme=light] .spark .base { stroke: var(--line); }
+[data-theme=light] .toast { background: #fff; border-color: #c9cdd8; border-left-color: var(--accent); box-shadow: 0 8px 24px rgba(30,35,50,.16); }
+[data-theme=light] :is(#viz-tip, #hovercard) { background: #fff; border-color: #c9cdd8; box-shadow: 0 8px 24px rgba(30,35,50,.16); }
+[data-theme=light] #exhibit-overlay { text-shadow: none; background: radial-gradient(ellipse at top left, rgba(255,255,255,.95) 40%, rgba(255,255,255,0) 75%); }
+
+/* Problem networks: the map is a whiteboard, its problems are sticky notes */
+[data-theme=light] #nw-canvas { background: #fff radial-gradient(#d9dce4 1.1px, transparent 1.2px) 0 0 / 22px 22px; }
+[data-theme=light] .nnode rect { fill: #f4f5f8; }
+[data-theme=light] .nnode.key rect { fill: #d5f7f3; }
+[data-theme=light] .nnode.root rect { fill: #fff1b3; }
+[data-theme=light] .nnode.reached rect { fill: var(--reached); }
+[data-theme=light] .nnode.eased rect { fill: #8fdcb6; }
+[data-theme=light] .nnode.root:not(.cause):not(.effect):not(.sel) rect { stroke-width: 2; }
+[data-theme=light] .nnode.key:not(.cause):not(.effect):not(.sel) rect { stroke-width: 1.8; }
+[data-theme=light] :is(.nnode.sel rect, .icard.sel rect) { stroke: #1c1c1e; }
+[data-theme=light] .nnode.root text.n { fill: var(--root-ink); }
+[data-theme=light] .nnode.key text.n { fill: var(--key-ink); }
+[data-theme=light] .nnode.unlinked text.n { fill: #8a4b00; }
+[data-theme=light] .nw-list .num.root { color: var(--root-ink); }
+[data-theme=light] .elabel rect { fill: #fff; }
+[data-theme=light] .icard rect { fill: #e9f8f0; }
+[data-theme=light] .icard.bridge rect { stroke: var(--root); }
+[data-theme=light] .chip.eased { background: #8fdcb6; }
+[data-theme=light] :is(.q .tag.researching, .rl .tag) { background: #fff1c4; color: #6b5200; }
+[data-theme=light] .q .tag.answered { background: #dff3e8; color: #075a3a; }
+[data-theme=light] .focusbar b { color: var(--text); }
+[data-theme=light] .sol:hover { border-color: #b4b9c6; }
+[data-theme=light] .stage-btn[aria-selected="true"] { background: var(--btn); }
+[data-theme=light] .stage-btn[aria-selected="true"] .muted { color: #d5d8e0; }
+[data-theme=light] .nw-win { border-color: #c9cdd8; box-shadow: 0 10px 30px rgba(30,35,50,.15); }
+[data-theme=light] .devb { border-radius: 12px; }
+[data-theme=light] .devb.on { background: var(--select); border-color: var(--root); }
+[data-theme=light] .flag.warn { border-color: var(--warn); background: #fff3e8; }
+[data-theme=light] .dev-plan li.conflict { border-left-color: var(--warn); }
+[data-theme=light] :is(.flagline, .changes .fell) { color: var(--warn); }
+[data-theme=light] .q-list { box-shadow: 0 8px 24px rgba(30,35,50,.16); }
+[data-theme=light] .plan-versions { background: #f7f8fa; border-radius: 14px; }

@@ -10,8 +10,12 @@ import { medal, scoreSum } from './score.js';
 // Validated with the dataviz palette checks against the canvas background (#0f1116).
 export const KIND_COLORS = { seed: '#3987e5', expand: '#199e70', combine: '#9085e9', guest: '#d55181' };
 const MEDAL_COLORS = [null, '#cd7f32', '#c9d1d9', '#f5c542'];
-const BG = '#0f1116';
-const TEXT = '#eef0f4';
+const LOOKS = {
+  dark: { bg: '#0f1116', text: '#eef0f4', ink: '255,255,255', lift: 1, node: 'cc', rim: '#151821', select: '#ffffff', pill: '#2b303c', pillText: '#d7dbe3' },
+  light: { bg: '#ffffff', text: '#1c1c1e', ink: '28,28,30', lift: 1.7, node: '66', rim: '#f7f8fb', select: '#1c1c1e', pill: '#e4e7ee', pillText: '#1c1c1e' },
+};
+let look = LOOKS.dark;
+const ink = (a) => `rgba(${look.ink},${Math.min(1, a * look.lift)})`;
 const FONT = 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export function radiusFor(idea) {
@@ -53,6 +57,7 @@ export class Graph {
     this.insets = { top: 30, right: 30, bottom: 100, left: 30 };
 
     new ResizeObserver(() => this.resize()).observe(canvas);
+    window.addEventListener('themechange', () => { this.dirty = true; });
     this.resize();
     this.bind();
     const loop = (t) => {
@@ -329,15 +334,16 @@ export class Graph {
 
   draw(now) {
     const { ctx, cam } = this;
+    look = LOOKS[document.documentElement.dataset.theme] ?? LOOKS.dark;
     const w = this.c.clientWidth, h = this.c.clientHeight, k = cam.k;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = BG;
+    ctx.fillStyle = look.bg;
     ctx.fillRect(0, 0, w, h);
 
     // Dot grid, in world space, fading out when zoomed far out.
     const step = 48;
     if (step * k > 12) {
-      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.07, (step * k - 12) / 300)})`;
+      ctx.fillStyle = ink(Math.min(0.07, (step * k - 12) / 300));
       const x0 = Math.floor((cam.x - w / 2 / k) / step) * step, x1 = cam.x + w / 2 / k;
       const y0 = Math.floor((cam.y - h / 2 / k) / step) * step, y1 = cam.y + h / 2 / k;
       for (let x = x0; x < x1; x += step) for (let y = y0; y < y1; y += step) {
@@ -361,7 +367,7 @@ export class Graph {
       ctx.beginPath();
       ctx.moveTo(s.x, s.y);
       ctx.quadraticCurveTo(cx, cy, t.x, t.y);
-      ctx.strokeStyle = lit ? KIND_COLORS[t.idea.kind] ?? '#fff' : focus ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.13)';
+      ctx.strokeStyle = lit ? KIND_COLORS[t.idea.kind] ?? look.select : focus ? ink(0.05) : ink(0.13);
       ctx.lineWidth = (lit ? 2.5 : 1.5) / Math.max(k, 0.4);
       ctx.stroke();
     }
@@ -372,7 +378,7 @@ export class Graph {
       ctx.beginPath();
       ctx.arc(g.x, g.y, 34 + pulse * 6, 0, Math.PI * 2);
       ctx.setLineDash([6, 8]);
-      ctx.strokeStyle = `rgba(255,255,255,${0.18 + pulse * 0.2})`;
+      ctx.strokeStyle = ink(0.18 + pulse * 0.2);
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -423,10 +429,13 @@ export class Graph {
       ctx.shadowBlur = 28;
     }
     const g = ctx.createRadialGradient(n.x - r * 0.35, n.y - r * 0.4, r * 0.1, n.x, n.y, r);
-    g.addColorStop(0, color + 'cc');
-    g.addColorStop(1, '#151821');
+    g.addColorStop(0, color + look.node);
+    g.addColorStop(1, look.rim);
     ctx.beginPath();
     ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = look.bg; // so the lines behind do not show through
+    ctx.fill();
+    ctx.shadowBlur = 0;
     ctx.fillStyle = g;
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -447,7 +456,7 @@ export class Graph {
     if (this.selected === n.id || this.pick === n.id) {
       ctx.beginPath();
       ctx.arc(n.x, n.y, r + 9, 0, Math.PI * 2);
-      ctx.strokeStyle = this.pick === n.id ? KIND_COLORS.combine : '#ffffff';
+      ctx.strokeStyle = this.pick === n.id ? KIND_COLORS.combine : look.select;
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
@@ -470,7 +479,7 @@ export class Graph {
       const p = 0.5 + 0.5 * Math.sin(now / 180);
       ctx.beginPath();
       ctx.arc(n.x, n.y, r + 4 + p * 8, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255,255,255,${0.15 + p * 0.35})`;
+      ctx.strokeStyle = ink(0.15 + p * 0.35);
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -479,7 +488,7 @@ export class Graph {
     if (r * k >= 18) {
       const fs = Math.max(10, Math.min(17, r * 0.24));
       const lines = this.wrap(n, idea.title, fs, r * 1.5, r < 45 ? 3 : 4);
-      ctx.fillStyle = TEXT;
+      ctx.fillStyle = look.text;
       ctx.font = `600 ${fs}px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -495,9 +504,9 @@ export class Graph {
         const py = n.y + r - ph * 0.95;
         ctx.beginPath();
         ctx.roundRect(n.x - pw / 2, py - ph / 2, pw, ph, ph / 2);
-        ctx.fillStyle = m ? MEDAL_COLORS[m] : '#2b303c';
+        ctx.fillStyle = m ? MEDAL_COLORS[m] : look.pill;
         ctx.fill();
-        ctx.fillStyle = m ? '#111' : '#d7dbe3';
+        ctx.fillStyle = m ? '#111' : look.pillText;
         ctx.fillText(label, n.x, py + 0.5);
       }
       if (idea.projectPath) {

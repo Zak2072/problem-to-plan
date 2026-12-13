@@ -3,7 +3,7 @@
 // so announced guests get judged even on boards nobody has open. Every change
 // is published on a per-board bus that the browser follows over SSE.
 
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import type { Repo, Idea, Board } from './db.ts';
 import { makeLLM } from './llm.ts';
@@ -69,15 +69,26 @@ type Deps = {
   settings: () => AppSettings;
   fetchPage?: typeof realFetchPage;
   fetchPapers?: typeof realFetchPapers;
-  reveal?: (path: string) => void;
+  reveal?: (path: string) => unknown;
   gitInit?: boolean;
 };
+
+/** The program that shows a folder on this kind of computer (issue 52). */
+export const folderOpener = (platform: string = process.platform) =>
+  platform === 'win32' ? 'explorer.exe' : platform === 'darwin' ? 'open' : 'xdg-open';
+
+/** Resolves once the program has started. Its exit code says nothing: Explorer returns 1 even when the folder opens. */
+const openFolder = (path: string) => new Promise<void>((done, failed) => {
+  const p = spawn(folderOpener(), [path], { stdio: 'ignore', detached: true });
+  p.once('spawn', () => { p.unref(); done(); });
+  p.once('error', failed);
+});
 
 export function createEngine(deps: Deps) {
   const { repo } = deps;
   const fetchPage = deps.fetchPage ?? realFetchPage;
   const fetchPapers = deps.fetchPapers ?? realFetchPapers;
-  const reveal = deps.reveal ?? ((p: string) => execFile('open', [p], () => {}));
+  const reveal = deps.reveal ?? openFolder;
   const llm = makeLLM(deps.chat);
   const bus = createBus();
   const judging = new Set<number>();
@@ -291,10 +302,14 @@ export function createEngine(deps: Deps) {
     judge,
     createProject: (ideaId: number) => createProject(mustIdea(ideaId)),
 
-    reveal(ideaId: number) {
+    async reveal(ideaId: number) {
       const idea = mustIdea(ideaId);
       if (!idea.projectPath || !existsSync(idea.projectPath)) throw new AppError(404, 'no_project', 'The project folder is gone');
-      reveal(idea.projectPath);
+      try {
+        await reveal(idea.projectPath);
+      } catch {
+        throw new AppError(500, 'reveal_failed', `The folder could not be opened. It is here: ${idea.projectPath}`);
+      }
       return { ok: true };
     },
 

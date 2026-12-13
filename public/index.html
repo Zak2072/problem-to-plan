@@ -1,16 +1,18 @@
 <!doctype html>
-<html lang="sv">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Idégeneratorn</title>
+  <title>Problem to Plan</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='22' cy='38' r='14' fill='%233987e5'/><circle cx='42' cy='24' r='12' fill='%239085e9'/><circle cx='46' cy='46' r='8' fill='%23f5c542'/></svg>">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/light.css">
+  <script src="/js/theme.js"></script>
 </head>
 <body>
   <header id="topbar">
     <div class="bar-left">
-      <span class="brand" data-i18n="appName">Idégeneratorn</span>
+      <span class="brand" data-i18n="appName">Problem to Plan</span>
       <div class="menu-wrap">
         <button id="board-menu-btn" class="btn ghost" aria-haspopup="true"></button>
         <div id="board-menu" class="menu" hidden></div>
@@ -23,12 +25,14 @@
       <button id="mode-toggle" class="mode" aria-pressed="false"></button>
       <span id="ap-status" class="ap-chip" aria-live="polite"></span>
       <button id="leads-btn" class="btn ghost" aria-expanded="false" data-i18n="leads"></button>
+      <a href="/network.html" class="btn ghost" style="text-decoration:none" title="Map interrelated problems and find solutions that ease many at once">Problem networks</a>
       <button id="dashboard-btn" class="btn ghost" data-i18n="dashboard"></button>
       <button id="report-btn" class="btn ghost" data-i18n="report"></button>
       <button id="exhibit-btn" class="btn ghost" data-i18n="exhibit"></button>
       <button id="export-btn" class="btn ghost" data-i18n="export"></button>
       <button id="board-settings-btn" class="icon-btn" data-i18n-title="boardSettings">⚙</button>
       <button id="app-settings-btn" class="icon-btn" data-i18n-title="appSettings">🔑</button>
+      <div class="theme-pick" role="group" ><button type="button" data-theme-set="light" aria-pressed="false" data-i18n-title="themeLight">☀</button><button type="button" data-theme-set="dark" aria-pressed="false" data-i18n-title="themeDark">☾</button></div>
       <button id="lang-btn" class="btn ghost small">EN</button>
     </div>
   </header>

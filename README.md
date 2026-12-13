@@ -1,55 +1,83 @@
-# Idégeneratorn · Idea Generator
+# Problem to Plan
 
-[![Support me on Patreon](https://img.shields.io/badge/Patreon-Support%20my%20work-FF424D?style=flat&logo=patreon&logoColor=white)](https://www.patreon.com/AndersBjarby)
+**Research the problem properly, map how it connects to others, find ideas that fix it and turn the best one into a plan you can deliver.**
 
-An idea board where language models branch, cross and judge ideas, and an evolution autopilot breeds the best ones.
+It's free, it's open source and it runs on your own computer.
 
-Each board has a **goal** that every step works toward. Seed it with a thought, a link or a lead from the scouts. Then branch ideas, drag one idea onto another to cross them, and let a calibrated jury score each one on originality, feasibility and impact, with a reason. Gold ideas turn into **Claude Code project folders** by themselves.
+[Two-page summary](https://zak2072.github.io/problem-to-plan/summary.html) · [Full guide](https://zak2072.github.io/problem-to-plan/) · [Install](#install)
 
-## What it does
+![A problem map. Yellow root causes sit on the left, with arrows running to the problems they drive.](docs/img/share.png)
 
-- **Boards with their own goal and setup.** Each board has its own creation flow (prompts), jury guidance, scouts, models, autopilot and limits. Templates only seed a new board.
-- **Canvas.** Infinite pan and zoom with a force layout, so families cluster. Drag an idea onto another to cross them. Hovering lights up an idea's whole lineage, and a ball grows with its score.
-- **Explainable jury.** Originality, feasibility and impact are scored 1–5 each, with a one-sentence reason and 2–4 keywords. The medal is computed in code: bronze from 9/15, silver from 11, gold from 13. It is calibrated against reference ideas (`npm run calibrate`), and gold is rare on purpose.
-- **Evolution autopilot (server-side).** Boards set to *automatic* breed parents by tournament selection on the jury score, and now and then expand a strong idea instead. The autopilot keeps running with no browser open, within its limits:
-  - steps per hour
-  - USD per day per board
-  - a global USD per day
-  - error backoff
-- **Scouts.**
-  - *X trends*: Grok with live X search via OpenRouter. A lead is kept only if its post is among the search engine's own citations.
-  - *AI research*: Hugging Face daily and semantic paper search, aimed at the goal.
-  - Drag a lead onto the board to seed it.
-- **Across boards.**
-  - *Announce* an idea to other boards. It arrives as a guest, is judged against the new board's goal, and cross-breeds there.
-  - Spin an idea off into a *new board* where it is the goal.
-- **Claude Code projects.** One click, or the jury on gold, writes a folder containing `CLAUDE.md` (brief, MVP, first steps, open questions, lineage, verdict), `README.md`, `idea.json`, a gitignored `vault/`, and runs `git init`.
-- **Board summary, keyword trend dashboard, report.**
-  - *Summary*: themes, strongest ideas, gaps and next steps for one board.
-  - *Dashboard*: keyword trends across boards, with sparklines and drill-down.
-  - *Report*: totals, cross-board conclusions, every project with its start command, and one card per board. Exports to Markdown.
-- **Exhibition mode.** Fullscreen, the camera follows new ideas, and visitors type seeds. It runs together with automatic mode.
-- **Providers per role.** Every role has its own model, written `provider:model`. The roles are distill, branch, cross, judge, summary, research scout, X scout and project brief.
-  - **Hosted:** OpenRouter, Anthropic (official SDK) and OpenAI.
-  - **Copilot models:** neither GitHub Copilot nor Microsoft Copilot has a completion API for apps, and GitHub Models was retired on 30 July 2026. GitHub points to Microsoft Foundry, so the models behind both Copilots are reached through the Azure OpenAI / Microsoft Foundry provider.
-  - **Local:** Ollama, MLX (`mlx_lm.server`), LM Studio, or any OpenAI-compatible URL.
-- **Swedish and English** interface. Generated text follows the language of its seed.
+## Work out what the problem is before you fall for an idea
 
-## Run
+Any AI will give you ten ideas in as many seconds, all aimed at a problem you described in one sentence. Most problems worth solving come in a tangle, and the thing you complain about most is often caused by something you haven't mentioned.
 
-Needs Node 25 or newer, which runs TypeScript directly. There is no build step.
+So this app makes you map the tangle first. It's built for consultants, founders and anyone who has to explain why this problem comes before that one.
+
+## How it works
+
+1. **Problems.** Type, paste or talk. The app splits what you said into separate problems, asks you about each one and proposes what's driving what. You approve every link. Web research can fill the gaps, and each fact keeps its source.
+2. **Ideas.** It writes a few different strategies for each brief. An AI jury scores them, and the code ranks them by how much of the map they'd ease.
+3. **Develop.** Each idea you choose gets its own board, where new versions have to beat the best one so far. Then you plan it, and every plan is checked against your facts.
+
+One real project went from a rambling voice note to 19 linked problems, 370 facts, 230 ideas and five finalists. [The guide follows it from start to finish](https://zak2072.github.io/problem-to-plan/#five), including the plan that leaned on mentors who don't exist.
+
+![A plan with two warnings under its first step. Each one quotes the fact it clashes with.](docs/img/plan-check.webp)
+
+## Install
+
+You need [Node.js](https://nodejs.org) 24.15 or newer. To keep everything on your own computer you also need [Ollama](https://ollama.com), a graphics card with 8 GB of memory and about 10 GB of disk space.
 
 ```bash
-npm install          # one dependency: @anthropic-ai/sdk
-npm start            # http://localhost:8300
-npm test             # 50 tests, fake LLM, no network
-npm run calibrate    # real judge vs. reference ideas (~$0.07); -- --model ollama:qwen3:8b for others
+ollama pull gemma4:12b
+git clone https://github.com/Zak2072/problem-to-plan.git
+cd problem-to-plan
+npm install
+npm start
 ```
 
-All app settings live in the browser (localStorage), including API keys, models per role, provider addresses, the projects folder and the global budget. The browser pushes them to the local server, which keeps them in memory only and never writes keys to disk. Environment variables (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `AZURE_OPENAI_API_KEY`) work as a fallback.
+Then:
 
-The server listens on 127.0.0.1 only. There is no login, and keys pass through it, so **do not expose it** as is.
+1. Open <http://localhost:8300>, click the key symbol and put `ollama:gemma4:12b` in all eight **Models** boxes. A new copy is set to use online models, which do nothing until you add a key.
+2. Go to <http://localhost:8300/network.html>, describe your situation and press **Find the problems in this**.
 
-## License
+On Windows you can double-click `start-windows.bat` instead of typing `npm start`.
 
-MIT
+No graphics card? Use an online model with a key. OpenRouter, Anthropic, OpenAI, Azure, LM Studio, MLX and anything that follows OpenAI's format are supported, although not all of them have been tried against the live service.
+
+## What stays private
+
+With a local model, your project and all the thinking about it stay on your computer. Four things go out, and only when you use them: web research, dictation, some read-aloud voices and anything you paste into another AI. The app can hide names in the plans and comparisons you send out.
+
+API keys are kept in your browser and in the running app's memory, never in a file. The server listens on 127.0.0.1 and has no login, so **don't put it on the internet as it is**.
+
+## What it can't do yet
+
+- It stops at a plan. You'll need something else to run the project.
+- It's built for one person at a time.
+- Problem networks have only been used in earnest on Windows, and they're in English only.
+- Local models are slow and sometimes wrong. A set of ideas takes about two minutes on an RTX 4060.
+
+## The idea boards
+
+The original app is still here, on the front page. Each board has a goal. You seed it with a thought or a link, branch ideas, drag one onto another to cross them, and a calibrated jury scores each one with a reason. Scouts bring in leads from X and AI research, an autopilot breeds the strongest ideas within a spending limit, and a gold idea can become a Claude Code project folder. The boards come in English and Swedish.
+
+## For developers
+
+TypeScript on Node with plain JavaScript in the browser. No build step, no framework and one direct dependency. Data is in SQLite, in the `data` folder.
+
+```bash
+npm test                                             # 143 tests, no network or real model
+npm run calibrate -- --model ollama:gemma4:12b       # can this model tell weak ideas from strong?
+npm run calibrate:boards -- --model ollama:gemma4:12b  # can it pick the better of two versions?
+```
+
+Run the calibration whenever you change a judging prompt or the jury's model. [CLAUDE.md](CLAUDE.md) explains how the code fits together, what was measured and why some decisions look odd.
+
+Bug reports are welcome. Say what you did, what you expected and what you got. For changes, run the tests first.
+
+## Licence and credits
+
+[MIT](LICENSE). Use it, change it or sell something built on it, as long as you keep the copyright notice and licence text.
+
+This is a fork of [Idea Generator 2](https://github.com/fltman/idea-generator-2) by Anders Bjarby, who built the idea boards, the calibrated jury and the support for all those providers. You can [support Anders on Patreon](https://www.patreon.com/AndersBjarby). This version adds problem networks.

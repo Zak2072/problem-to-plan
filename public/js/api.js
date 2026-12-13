@@ -1,6 +1,22 @@
 // Fetch wrapper and the live event stream for a board.
 
+let onNoKey = null;
+/** Called when a call fails with no_key. It returns true when it put something right (the server had lost this browser's settings), and the call is then tried once more. */
+export function setNoKeyHandler(fn) { onNoKey = fn; }
+
 export async function api(method, url, body) {
+  try {
+    return await call(method, url, body);
+  } catch (e) {
+    if (e.code !== 'no_key' || !onNoKey) throw e;
+    let fixed = false;
+    try { fixed = await onNoKey(); } catch { /* keep the original error */ }
+    if (!fixed) throw e;
+    return call(method, url, body);
+  }
+}
+
+async function call(method, url, body) {
   const res = await fetch(url, {
     method,
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},

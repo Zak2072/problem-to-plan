@@ -3,6 +3,7 @@
 // in-memory database and a fake LLM.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import type { Repo, Idea, Board } from './db.ts';
@@ -10,6 +11,7 @@ import { AppError, type Engine } from './engine.ts';
 import type { Autopilot } from './autopilot.ts';
 import { PROVIDERS, keySource, listModels, mergeAppSettings, type AppSettings, type ProviderId } from './providers.ts';
 import { fitness, medal, scoreSum } from '../public/js/score.js';
+import { networkRoute, type Networks } from './network.ts';
 
 export type Runtime = {
   get(): AppSettings;
@@ -18,7 +20,7 @@ export type Runtime = {
   received(): boolean;
 };
 
-type Deps = { repo: Repo; engine: Engine; autopilot: Autopilot; runtime: Runtime; publicDir: string };
+type Deps = { repo: Repo; engine: Engine; autopilot: Autopilot; runtime: Runtime; publicDir: string; networks?: Networks };
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -50,9 +52,31 @@ async function readJson(req: IncomingMessage): Promise<any> {
   }
 }
 
+/**
+ * Why a request must be refused, or null (issue 51). There is no login, so the server has to tell its own page from
+ * any other website open in the same browser.
+ *  - Host: a hostile site can point its own name at 127.0.0.1 (DNS rebinding) and would then count as the same site.
+ *    Its name still shows in Host, so only localhost, plain IP addresses and names set on purpose are answered.
+ *  - Origin: browsers add it to every cross-site POST, PUT, PATCH and DELETE. It must match the address being used.
+ */
+export function refusal(req: Pick<IncomingMessage, 'headers'>, env: Record<string, string | undefined> = process.env): string | null {
+  const host = (req.headers.host ?? '').toLowerCase();
+  let name = '';
+  try { name = new URL(`http://${host}`).hostname.replace(/^\[|\]$/g, ''); } catch { /* refused below */ }
+  const extra = [env.HOST, ...(env.ALLOWED_HOSTS ?? '').split(',')].map((h) => (h ?? '').trim().toLowerCase()).filter(Boolean);
+  if (!name || !(name === 'localhost' || isIP(name) || extra.includes(name))) {
+    return 'This address is not allowed. Open the app at http://localhost, or add the name to ALLOWED_HOSTS.';
+  }
+  const origin = req.headers.origin;
+  if (origin === undefined) return null; // the page's own reads, and tools that aren't browsers
+  let from = '';
+  try { from = new URL(origin).host; } catch { /* "null": a sandboxed page or a local file */ }
+  return from === host ? null : 'Requests from other websites are refused.';
+}
+
 function send(res: ServerResponse, status: number, body: unknown, type = 'application/json; charset=utf-8') {
   const payload = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN' });
   res.end(payload);
 }
 
@@ -162,7 +186,7 @@ export function reportMarkdown(r: ReturnType<Repo['report']>, lang: 'sv' | 'en')
   return out.join('\n');
 }
 
-export function createHandler({ repo, engine, autopilot, runtime, publicDir }: Deps) {
+export function createHandler({ repo, engine, autopilot, runtime, publicDir, networks }: Deps) {
   const root = resolve(publicDir);
 
   function providerStatus() {
@@ -322,6 +346,8 @@ export function createHandler({ repo, engine, autopilot, runtime, publicDir }: D
   }
 
   return async function handler(req: IncomingMessage, res: ServerResponse) {
+    const refused = refusal(req);
+    if (refused) return send(res, 403, { error: refused, code: 'refused' });
     const url = new URL(req.url ?? '/', 'http://localhost');
     try {
       if (!url.pathname.startsWith('/api/')) {
@@ -337,6 +363,17 @@ export function createHandler({ repo, engine, autopilot, runtime, publicDir }: D
         const out: any = await fn(m.slice(1), body, url);
         if (out?.__raw !== undefined) return send(res, 200, out.__raw, out.type);
         return send(res, 200, out);
+      }
+      if (networks) {
+        const md = url.pathname.match(/^\/api\/networks\/(\d+)\/export\.md$/);
+        if (md && req.method === 'GET') return send(res, 200, networks.markdown(+md[1]), 'text/markdown; charset=utf-8');
+        const sm = url.pathname.match(/^\/api\/networks\/(\d+)\/summary\.md$/);
+        if (sm && req.method === 'GET') return send(res, 200, networks.handover(+sm[1]).summary, 'text/markdown; charset=utf-8');
+        const pm = url.pathname.match(/^\/api\/dev\/(\d+)\/plan\.md$/);
+        if (pm && req.method === 'GET') return send(res, 200, networks.dev.planMarkdown(+pm[1]), 'text/markdown; charset=utf-8');
+        const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readJson(req);
+        const out = await networkRoute(networks, req.method ?? 'GET', url.pathname, body);
+        if (out !== undefined) return send(res, 200, out);
       }
       throw new AppError(404, 'not_found', `No route for ${req.method} ${url.pathname}`);
     } catch (e: any) {
